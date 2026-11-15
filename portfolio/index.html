@@ -63,6 +63,21 @@
   .cp-card.long{padding:16px 16px}
 }
 @media(max-width:760px){.ez-bars div{grid-template-columns:1fr 54px}.ez-bars b{white-space:nowrap;font-size:16px}}
+/* 첫 화면: 제목, 결과 한 줄, 시연 영상, 단추만 */
+.cp-first{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);grid-template-areas:"text video" "acts video";align-items:start;gap:0 40px;padding:44px 0 40px}
+.cp-first-text{grid-area:text}
+.cp-first-video{grid-area:video;margin:0;align-self:center}
+.cp-first .cp-actions{grid-area:acts}
+.cp-about{display:grid;grid-template-columns:minmax(0,1fr) 200px;gap:40px;align-items:start}
+.cp-about .cp-lead{margin-top:0}
+@media(max-width:1000px){
+  .cp-first{grid-template-columns:1fr;grid-template-areas:"text" "video" "acts";padding:22px 0 28px}
+  .cp-first-video{margin-top:16px}
+  .cp-first .cp-actions{margin-top:14px}
+  .cp-first .cp-result{margin-top:14px}
+  .cp-about{grid-template-columns:1fr;gap:0}
+  .cp-about .cp-sticker{margin-bottom:12px}
+}
 </style>
 </head>
 <body class="cp" data-ink="teal">
@@ -74,12 +89,26 @@
 
 <main class="cp-shell" id="top">
 <article>
-<header class="cp-hero">
-<div>
+<header class="cp-hero cp-first">
+<div class="cp-first-text">
 <p class="cp-kicker"><b>게임 운영 플랫폼</b> 라이브 운영 자동화, 1인 개발</p>
 <h1 class="cp-h1">플레이어 제보가 그대로<br> <b>개발 지시서</b>가 됩니다</h1>
-<p class="cp-lead">젤리 패닉, 보석타워, 무브퓨 세 게임의 디스코드 버그 제보를 서버 한 대가 받아 키워드 규칙으로 분류하고 같은 문제끼리 묶습니다. 슬랙 버튼을 누르면 게임 저장소에 개발 지시서(깃허브 이슈)가 생기고, 고친 코드가 합쳐지면 제보한 플레이어에게 디스코드 답장이 갑니다.</p>
 <p class="cp-result"><strong>실제 플레이어 제보 6건 → 개발 지시서 1건</strong> <span>보석타워, 2026-10-21. 지시서대로 고친 PR을 합치자 서버에 묶여 있던 이슈가 해결로 바뀌고 디스코드 제보 글에 답장이 달렸습니다.</span></p>
+</div>
+<figure class="cp-first-video" id="demo">
+<video class="cp-video" src="promo-30s.mp4" poster="promo-poster.jpg" autoplay muted loop playsinline controls preload="metadata" aria-label="시연 영상: 디스코드 제보, 슬랙 카드와 보고서, 깃허브 이슈, PR 합치기, 제보자 답장"></video>
+</figure>
+<div class="cp-actions">
+<button type="button" class="easy-hero" data-easy-open aria-haspopup="dialog" aria-controls="easy"><span class="easy-hero-k">처음이라면</span> 카드 5장으로 쉽게 읽기</button>
+<a class="cp-btn primary" href="https://github.com/ljhljh0703-cmd/game-ops-platform" target="_blank" rel="noopener noreferrer">저장소 보기 (GitHub)</a>
+</div>
+</header>
+
+<section class="cp-section" id="about" aria-labelledby="about-h" data-layer="narrative">
+<div class="cp-head"><h2 id="about-h">작품 소개</h2> <p>한 줄 소개, 역할 나눔, 작품 정보</p></div>
+<div class="cp-about">
+<div>
+<p class="cp-lead">젤리 패닉, 보석타워, 무브퓨 세 게임의 디스코드 버그 제보를 서버 한 대가 받아 키워드 규칙으로 분류하고 같은 문제끼리 묶습니다. 슬랙 버튼을 누르면 게임 저장소에 개발 지시서(깃허브 이슈)가 생기고, 고친 코드가 합쳐지면 제보한 플레이어에게 디스코드 답장이 갑니다.</p>
 <p class="cp-fit" data-layer="custom" data-fit="default">게임 운영 플랫폼은 제보 접수부터 제보자 답장까지를 한 흐름으로 잇고, 사람이 정하는 곳을 개발에 넘길지와 고친 코드를 합칠지 두 군데로 모았습니다.</p>
 <div class="cp-mine"><h2>역할 나눔</h2> <p>내 몫은 문제 정의, 설계 판단, 검증입니다. 코드는 Claude로 짰습니다.</p></div>
 <dl class="cp-who">
@@ -93,19 +122,10 @@
 <dt>단계</dt> <dd>플레이어 5명 이하와 시험 운영</dd>
 <dt>쓴 도구</dt> <dd>Java 21, Spring Boot 3.3, PostgreSQL, Discord, Slack, GitHub, Claude 플러그인</dd>
 </dl>
-<div class="cp-actions">
-<button type="button" class="easy-hero" data-easy-open aria-haspopup="dialog" aria-controls="easy"><span class="easy-hero-k">처음이라면</span> 카드 5장으로 쉽게 읽기</button>
-<a class="cp-btn primary" href="https://github.com/ljhljh0703-cmd/game-ops-platform" target="_blank" rel="noopener noreferrer">저장소 보기 (GitHub)</a>
-<a class="cp-btn" href="#demo">시연 영상</a>
-</div>
+<p class="cp-note">2026-10-21 녹화. 디스코드 서버, 슬랙, 보석타워 깃허브 저장소를 연결해 찍었습니다. 영상 순서는 디스코드 제보, 슬랙 카드와 보고서, 깃허브 이슈, PR 합치기, 제보자 답장입니다.</p>
 </div>
 <figure class="cp-sticker"><img src="case/sticker-game-ops.webp" alt="" width="699" height="720"></figure>
-</header>
-
-<section class="cp-section" id="demo" aria-labelledby="demo-h" data-layer="narrative">
-<div class="cp-head"><h2 id="demo-h">시연 영상</h2> <p>디스코드 제보에서 제보자 답장까지, 소리 없음</p></div>
-<video class="cp-video" src="promo-30s.mp4" poster="promo-poster.jpg" autoplay muted loop playsinline controls preload="metadata" aria-label="시연 영상: 디스코드 제보, 슬랙 카드와 보고서, 깃허브 이슈, PR 합치기, 제보자 답장"></video>
-<p class="cp-note">2026-10-21 녹화. 디스코드 서버, 슬랙, 보석타워 깃허브 저장소를 연결해 찍었습니다. 영상 순서는 디스코드 제보, 슬랙 카드와 보고서, 깃허브 이슈, PR 합치기, 제보자 답장입니다.</p>
+</div>
 </section>
 
 <section class="cp-section" id="field" aria-labelledby="field-h" data-layer="narrative">
