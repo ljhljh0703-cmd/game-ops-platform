@@ -47,6 +47,8 @@
 .cp-num td:first-child{font-weight:800;color:var(--accent);white-space:nowrap}
 .cp-state h4{margin:20px 0 4px;font-size:15px}
 .cp-detail>summary h3{margin:0;font-size:18px;line-height:1.5;color:var(--accent)}
+.cp-folds{margin-top:22px}
+.cp-body .cp-table{color:var(--ink)}
 @media(max-width:1000px){
   .cp-flow{grid-template-columns:repeat(2,minmax(0,1fr))}
   .cp-flow li+li::after{display:none}
@@ -88,7 +90,7 @@
 <dl class="cp-facts">
 <dt>만든 사람</dt> <dd>이주형</dd>
 <dt>기간</dt> <dd>2026-10-19 시작. 이 페이지 숫자는 2026-10-22 커밋 02fa2d0 기준입니다.</dd>
-<dt>단계</dt> <dd>소수 플레이어와 시험 운영</dd>
+<dt>단계</dt> <dd>플레이어 5명 이하와 시험 운영</dd>
 <dt>쓴 도구</dt> <dd>Java 21, Spring Boot 3.3, PostgreSQL, Discord, Slack, GitHub, Claude 플러그인</dd>
 </dl>
 <div class="cp-actions">
@@ -110,12 +112,13 @@
 <div class="cp-head"><h2 id="field-h">현장 상황</h2> <p>제보가 들어오는 곳과 받는 쪽의 일</p></div>
 <div class="cp-prose">
 <p>젤리 패닉, 보석타워, 무브퓨의 플레이어는 게임마다 따로 있는 디스코드 채널에 평소 말투로 버그를 적습니다. 2026년 10월 21일 보석타워 개발 지시서에 들어간 플레이어 제보는 6건이고, 내용은 시드 고정, 배속 관통, 자수정 고증, 막힌 칸 우회, 적 7마리 지연, 맵 경계였습니다.</p>
+<p>게임 운영 플랫폼을 만들기 전에는 플레이어 제보를 따로 처리하지 못했습니다. 제보를 모아 볼 방법이 없어 놓치는 제보가 많았습니다.</p>
 <p>제보를 받는 쪽은 게임 버전, 기기, 재현 방법, 스크린샷을 되묻고, 같은 문제를 적은 글을 한 건으로 세고, 고친 뒤에는 제보한 사람에게 알립니다. 게임 운영 플랫폼은 세 가지 일을 서버가 맡도록 만든 운영 도구입니다.</p>
 </div>
 </section>
 
 <section class="cp-section" id="decided" aria-labelledby="decided-h" data-layer="narrative">
-<div class="cp-head"><h2 id="decided-h">정한 것과 버린 것</h2> <p>설계 결정 기록에서 고른 여섯 건</p></div>
+<div class="cp-head"><h2 id="decided-h">정한 것과 버린 것</h2> <p>설계 결정 기록에서 고른 여섯 건. 세 건은 펼쳐 두고 세 건은 접었습니다</p></div>
 <div class="cp-grid2">
 <article class="cp-card"><span class="k">결정 30, 2026-10-21</span>
 <h3>해결 처리는 고친 PR을 사람이 합칠 때 일어납니다</h3>
@@ -131,19 +134,24 @@
 <p>키워드 규칙과 AI(claude-haiku-5-5)를 같은 평가 묶음으로 쟀습니다. 처음 보는 글의 분류 정확도는 비슷했고, 결제 문제를 긴급으로 올리는 운영 원칙은 규칙 쪽만 지켰습니다. 글자 비교가 놓치는 제보, 곧 같은 문제를 다른 말로 쓴 제보는 AI가 찾았습니다.</p>
 <dl class="cp-kv"><dt>버린 안</dt> <dd>AI로 분류까지 하기, 임베딩 유사도, 묶기를 글자 비교로만 하기</dd>
 <dt>이유</dt> <dd>규칙은 비용이 없고 즉시 답하며 운영 원칙을 그대로 따릅니다. AI는 글자 비교로 못 묶은 제보에만 부르기 때문에 비용이 판정이 필요한 제보에만 듭니다.</dd></dl></article>
-<article class="cp-card"><span class="k">결정 24, 2026-10-20</span>
-<h3>같은 문제 묶기는 분류가 같은 이슈끼리만 비교합니다</h3>
+</div>
+<div class="cp-folds">
+<details class="cp-detail"><summary><div><h3>같은 문제 묶기는 분류가 같은 이슈끼리만 비교합니다</h3> <span>결정 24, 2026-10-20</span></div></summary>
+<div class="cp-body">
 <dl class="cp-kv"><dt>버린 안</dt> <dd>글자만 보고 기준 0.55 유지, 기준만 낮추기, 임베딩</dd>
-<dt>이유</dt> <dd>다른 문제가 한 이슈에 숨지 않도록 엉뚱하게 묶은 쌍이 0건인 기준부터 봤습니다. 엉뚱한 쌍이 처음 나오는 0.10보다 한 칸 위인 0.20을 골랐습니다.</dd></dl></article>
-<article class="cp-card"><span class="k">결정 22</span>
-<h3>분류 규칙은 정답을 붙인 문장으로 재고, 한 번 틀린 문장은 회귀 테스트로 고정합니다</h3>
+<dt>이유</dt> <dd>다른 문제가 한 이슈에 숨지 않도록 엉뚱하게 묶은 쌍이 0건인 기준부터 봤습니다. 엉뚱한 쌍이 처음 나오는 0.10보다 한 칸 위인 0.20을 골랐습니다.</dd></dl>
+</div></details>
+<details class="cp-detail"><summary><div><h3>분류 규칙은 정답을 붙인 문장으로 재고, 한 번 틀린 문장은 회귀 테스트로 고정합니다</h3> <span>결정 22</span></div></summary>
+<div class="cp-body">
 <dl class="cp-kv"><dt>버린 안</dt> <dd>감으로 고치기, 점수만 보기</dd>
-<dt>이유</dt> <dd>점수만 보면 평가 묶음 밖의 비싼 오류(결제 누락)가 늘어납니다. 규칙은 개발용 60건에서 틀린 사례만 보고 고치고, 검증용 30건은 평소 숨깁니다.</dd></dl></article>
-<article class="cp-card"><span class="k">결정 43과 44, 2026-10-22</span>
-<h3>도배를 막는 기준을 계정 나이에서 제보 실적으로 하루 안에 바꿨습니다</h3>
+<dt>이유</dt> <dd>점수만 보면 평가 묶음 밖의 비싼 오류(결제 누락)가 늘어납니다. 규칙은 개발용 60건에서 틀린 사례만 보고 고치고, 검증용 30건은 평소 숨깁니다.</dd></dl>
+</div></details>
+<details class="cp-detail"><summary><div><h3>도배를 막는 기준을 계정 나이에서 제보 실적으로 하루 안에 바꿨습니다</h3> <span>결정 43과 44, 2026-10-22</span></div></summary>
+<div class="cp-body">
 <p>처음에는 가입 7일이 안 된 디스코드 계정의 제보 수를 제한했습니다. 기준에 근거가 없고 묵혀 둔 계정이 통과한다는 점을 제가 짚어, 운영자가 다룬 이슈에 제보가 들어간 실적과 디스코드 역할로 등급을 나누게 했습니다.</p>
 <dl class="cp-kv"><dt>버린 안</dt> <dd>계정 나이, 서버 가입 기간, 제보가 몰리면 새 계정 글 버리기</dd>
-<dt>이유</dt> <dd>운영자가 다룬 제보는 공격자가 혼자 만들 수 없습니다. 버리면 새 플레이어의 신고를 잃기 때문에 몰릴 때는 보류함에 받아 두고 풀리면 차례로 접수합니다.</dd></dl></article>
+<dt>이유</dt> <dd>운영자가 다룬 제보는 공격자가 혼자 만들 수 없습니다. 버리면 새 플레이어의 신고를 잃기 때문에 몰릴 때는 보류함에 받아 두고 풀리면 차례로 접수합니다.</dd></dl>
+</div></details>
 </div>
 </section>
 
@@ -180,37 +188,43 @@
 </section>
 
 <section class="cp-section" id="caught" aria-labelledby="caught-h" data-layer="narrative">
-<div class="cp-head"><h2 id="caught-h">AI로 짠 코드와 규칙에서 틀린 곳을 잡은 기록</h2> <p>막혔던 문제 기록과 평가 기록에서, 기록 순서대로</p></div>
+<div class="cp-head"><h2 id="caught-h">AI로 짠 코드와 규칙에서 틀린 곳을 잡은 기록</h2> <p>막혔던 문제 기록과 평가 기록에서. 펼친 세 건과 접은 네 건을 각각 기록 순서대로 적었습니다</p></div>
 <div class="cp-col">
-<article class="cp-card"><span class="k">막혔던 문제 기록 1, 2번. 직접 발견</span>
-<h3>같은 버그 제보 8건을 동시에 넣자 일부가 실패했습니다</h3>
-<p>재시도로 버티는 낙관적 잠금이 바닥나, 이슈 행을 잠그는 방식으로 바꿨습니다. 잠금 쿼리를 따로 만든 뒤에도 같은 오류가 났습니다. 같은 트랜잭션에서 먼저 읽어 둔 옛 객체를 Hibernate가 돌려준 탓이었고, 잠그면서 DB 값을 다시 읽게 해서 끝났습니다.</p></article>
 <article class="cp-card"><span class="k">막혔던 문제 기록 3번. 코드를 쓰지 않은 AI 검토가 발견</span>
 <h3>틀린 코드와 틀린 테스트가 서로를 맞다고 확인해 주고 있었습니다</h3>
 <p>슬랙 요청 서명을 프레임워크가 다시 조립한 본문으로 계산했고, 테스트도 서버와 같은 방식으로 본문을 만들었습니다. 슬랙은 공백을 %20으로, 16진수를 소문자로 보내 바이트가 달라집니다. 받은 원래 바이트로 계산하게 고치고, 슬랙과 같은 인코딩으로 만든 요청이 통과하는 테스트를 넣었습니다.</p></article>
-<article class="cp-card"><span class="k">막혔던 문제 기록 5번. 코드를 쓰지 않은 AI 검토가 발견</span>
-<h3>사람이 낮춘 심각도를 다음 제보가 다시 올리는 길이 있었습니다</h3>
-<p>"결제 버튼 위치가 헷갈려요"가 결제, 가장 높음으로 잡혀 운영자가 불편, 낮음으로 고친 경우입니다. 비슷한 제보가 하나 더 붙으면 자동 올리기가 가장 높음으로 되돌리고 긴급 알림까지 보내게 돼 있었습니다. 심각도 자동 올리기와 사람이 고치는 기능을 따로 만들고 둘이 만나는 경우를 정하지 않은 결과입니다. 사람이 분류를 고친 이슈는 제보 수만 늘고, 다시 올릴지는 사람이 정합니다.</p></article>
 <article class="cp-card long"><span class="k">막혔던 문제 기록 10번, 2026-10-20. 코드를 쓰지 않은 AI 검토가 발견</span>
 <h3>점수 98%를 맞춘 분류 규칙이 결제 사고를 놓쳤습니다</h3>
 <p>처음 규칙(v1)은 개발용 문장 60건에서 65%를 맞혔습니다. 틀린 21건을 원인별로 나눠 고친 v2는 98%가 됐습니다. 코드를 쓰지 않은 AI 검토가 평가 묶음 밖 문장을 넣어 보자 "결제가 두 번 됐어요", "환불 해주세요", "결제 오류"가 결제로 잡히지 않았습니다. v1이 16문장 중 15개를 잡던 결제 문장을 v2는 1개만 잡았습니다. "패키지 가격 너무 비싸요"는 거꾸로 결제, 가장 높음으로 올라갔습니다.</p>
 <p>개발용 문장에는 "결제 화면 글씨가 작아요", "하트 충전이 안 돼요" 같은 함정이 들어 있습니다. v2는 함정을 피하려고 결제 낱말을 "결제했", "충전했는데"처럼 좁혔고, 개발용 문장에 없는 흔한 결제 문장이 빠졌습니다. 놓치면 가장 비싼 분류를 줄여서 점수를 올린 셈입니다. 검증용 30건도 같은 방식으로 만든 문장이어서 걸러 내지 못했습니다.</p>
 <p>v3에서 결제 규칙을 두 층으로 나눴습니다. 돈이 오간 표현을 맨 위에 두고, 화면 글씨와 게임 안 충전과 가격 문의를 먼저 걸러 낸 다음 넓은 결제 낱말을 봅니다. 검토에서 나온 16문장은 회귀 테스트로 고정해 하나라도 틀리면 테스트가 실패합니다. v3은 개발용 60건 100%, 결제 회귀 16문장 16개를 맞혔습니다.</p>
 <p>틀리면 비용이 큰 분류는 점수와 따로 회귀 문장으로 지키고, 검증용 문장은 릴리스 때 한 번만 보기로 평가 방식을 고쳤습니다.</p></article>
-<article class="cp-card"><span class="k">평가 기록. 디스코드를 연결해 처음 시험한 날 발견</span>
-<h3>"화면이 이상함"이 기타, 낮음으로 빠졌습니다</h3>
-<p>규칙에 "이상해"만 있었습니다. "이상함"과 "이상하"를 버그 낱말에 더하고 회귀 테스트 문장에 넣어 17개가 됐습니다.</p></article>
 <article class="cp-card"><span class="k">결정 41, 2026-10-22. 평가를 돌리다 발견</span>
 <h3>AI 분류가 모든 호출에서 조용히 키워드 규칙으로 내려가고 있었습니다</h3>
 <p>키워드 규칙과 AI(claude-haiku-5-5)를 같은 평가 묶음으로 처음 돌렸을 때 두 점수가 똑같았습니다. AI 호출이 전부 실패해 규칙으로 내려간 결과였고, 원인은 모델이 temperature 값을 받지 않는 데 있었습니다. 고친 뒤에도 26번은 빈 답이 왔습니다. 생각 단계가 짧은 답을 토큰 한도에서 잘랐기 때문입니다. AI가 실패하면 규칙으로 내려가게 한 설계가 고장을 가린 경우여서, API 키를 넣고 돌리는 평가를 릴리스 점검에 넣었습니다.</p></article>
-<article class="cp-card"><span class="k">부하 시험 기록, 2026-10-22</span>
-<h3>열린 이슈가 2,000개면 처리량이 초당 30건으로 떨어졌습니다</h3>
-<p>새 제보마다 그 게임의 열린 이슈를 통째로 읽어 비교하고 있었습니다. 비교에 필요한 칸 네 개만 읽게 고쳐 초당 72건이 됐습니다.</p></article>
+</div>
+<div class="cp-folds">
+<details class="cp-detail"><summary><div><h3>같은 버그 제보 8건을 동시에 넣자 일부가 실패했습니다</h3> <span>막혔던 문제 기록 1, 2번. 직접 발견</span></div></summary>
+<div class="cp-body">
+<p>재시도로 버티는 낙관적 잠금이 바닥나, 이슈 행을 잠그는 방식으로 바꿨습니다. 잠금 쿼리를 따로 만든 뒤에도 같은 오류가 났습니다. 같은 트랜잭션에서 먼저 읽어 둔 옛 객체를 Hibernate가 돌려준 탓이었고, 잠그면서 DB 값을 다시 읽게 해서 끝났습니다.</p>
+</div></details>
+<details class="cp-detail"><summary><div><h3>사람이 낮춘 심각도를 다음 제보가 다시 올리는 길이 있었습니다</h3> <span>막혔던 문제 기록 5번. 코드를 쓰지 않은 AI 검토가 발견</span></div></summary>
+<div class="cp-body">
+<p>"결제 버튼 위치가 헷갈려요"가 결제, 가장 높음으로 잡혀 운영자가 불편, 낮음으로 고친 경우입니다. 비슷한 제보가 하나 더 붙으면 자동 올리기가 가장 높음으로 되돌리고 긴급 알림까지 보내게 돼 있었습니다. 심각도 자동 올리기와 사람이 고치는 기능을 따로 만들고 둘이 만나는 경우를 정하지 않은 결과입니다. 사람이 분류를 고친 이슈는 제보 수만 늘고, 다시 올릴지는 사람이 정합니다.</p>
+</div></details>
+<details class="cp-detail"><summary><div><h3>"화면이 이상함"이 기타, 낮음으로 빠졌습니다</h3> <span>평가 기록. 디스코드를 연결해 처음 시험한 날 발견</span></div></summary>
+<div class="cp-body">
+<p>규칙에 "이상해"만 있었습니다. "이상함"과 "이상하"를 버그 낱말에 더하고 회귀 테스트 문장에 넣어 17개가 됐습니다.</p>
+</div></details>
+<details class="cp-detail"><summary><div><h3>열린 이슈가 2,000개면 처리량이 초당 30건으로 떨어졌습니다</h3> <span>부하 시험 기록, 2026-10-22</span></div></summary>
+<div class="cp-body">
+<p>새 제보마다 그 게임의 열린 이슈를 통째로 읽어 비교하고 있었습니다. 비교에 필요한 칸 네 개만 읽게 고쳐 초당 72건이 됐습니다.</p>
+</div></details>
 </div>
 </section>
 
 <section class="cp-section" id="numbers" aria-labelledby="numbers-h" data-layer="fact">
-<div class="cp-head"><h2 id="numbers-h">숫자와 잰 조건</h2> <p>이 페이지의 숫자는 모두 아래 표의 값입니다</p></div>
+<div class="cp-head"><h2 id="numbers-h">숫자와 잰 조건</h2> <p>이 페이지의 숫자는 모두 아래 숫자 대장의 값입니다</p></div>
 <div class="cp-bars" role="img" aria-label="분류 맞힌 비율: 개발용 60건 처음 65%, 지금 100%. 검증용 30건 처음 50%, 지금 83%. 같은 문제 쌍 묶기 처음 5%, 지금 40%">
 <div class="cp-bar"><span class="lab">개발용 60건, 처음 <small>규칙 v1</small></span> <span class="track"><i class="fill" style="--w:65%"></i></span> <b class="val">65%</b></div>
 <div class="cp-bar accent"><span class="lab">개발용 60건, 지금 <small>규칙 v3</small></span> <span class="track"><i class="fill" style="--w:100%"></i></span> <b class="val">100%</b></div>
@@ -219,7 +233,8 @@
 <div class="cp-bar"><span class="lab">같은 문제 쌍 묶기, 처음 <small>글자 비교 기준 0.55</small></span> <span class="track"><i class="fill" style="--w:5%"></i></span> <b class="val">5%</b></div>
 <div class="cp-bar accent"><span class="lab">같은 문제 쌍 묶기, 지금 <small>분류가 같을 때만 비교, 기준 0.20</small></span> <span class="track"><i class="fill" style="--w:40%"></i></span> <b class="val">40%</b></div>
 </div>
-<h3 class="cp-h3">숫자 대장</h3>
+<details class="cp-detail" id="ledger" style="margin-top:26px"><summary><div><h3>숫자 대장</h3> <span>값 17줄, 값마다 잰 조건과 근거</span></div></summary>
+<div class="cp-body">
 <table class="cp-table cp-num"><thead><tr><th>값</th><th>무엇을 잰 값인지</th><th>잰 조건과 근거</th></tr></thead><tbody>
 <tr><td>6건 → 1건</td><td>실제 플레이어 제보가 개발 지시서(깃허브 이슈) 1건으로 넘어감</td><td>보석타워, 2026-10-21. 게임 저장소 uzmap-forge의 이슈 1번</td></tr>
 <tr><td>20초</td><td>서버가 게임 저장소에서 합쳐진 PR을 읽는 간격</td><td>2026-10-21 PR 2번을 합친 뒤 서버 이슈 9번이 해결로 바뀌고 디스코드 답장이 달림. 시연 영상</td></tr>
@@ -239,6 +254,7 @@
 <tr><td>10건</td><td>막혔던 문제 기록. 건마다 재발을 막는 테스트</td><td>같은 커밋의 docs/stuck-notes.md</td></tr>
 <tr><td>61개</td><td>커밋 수</td><td>2026-10-19부터 10-22까지, 커밋 02fa2d0 기준</td></tr>
 </tbody></table>
+</div></details>
 <p class="cp-note">평가 문장 90건과 묶기 평가 40쌍은 플레이어가 쓴 글이 아닌 AI 초안이고, 정답은 한 사람이 붙였습니다.</p>
 </section>
 
@@ -288,7 +304,7 @@
 <h3 class="cp-h3">한계</h3>
 <ul class="cp-list">
 <li>게임사 팀이 써 본 적이 없고, 제보가 몰리는 상황은 부하 시험으로만 봤습니다.</li>
-<li>디스코드 플레이어는 소수이고 인원은 재지 않았습니다.</li>
+<li>제보를 올린 디스코드 플레이어는 5명 이하이고 정확한 인원은 재지 않았습니다.</li>
 <li>평가 묶음은 플레이어 제보 20건이 모이면 그 글로 다시 잽니다.</li>
 <li>맥 한 대에서 돌리고 디스코드 봇은 하나입니다.</li>
 <li>새 제보를 열린 이슈와 하나씩 비교하므로 열린 이슈 수에 비례해 느려집니다.</li>
