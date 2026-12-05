@@ -4,6 +4,6 @@
     {"code": "jelly-panic", "name": "젤리 패닉", "discordChannels": ["1562047507310182450", "젤리패닉-버그-제보"], "slackChannel": "#젤리패닉-알림", "botName": "젤리 패닉 운영봇", "icon": "https://raw.githubusercontent.com/ljhljh0703-cmd/game-ops-platform/main/docs/brand/jelly-panic.png", "repo": "ljhljh0703-cmd/jelly-panic", "qa": true, "jiraProject": ""},
     {"code": "gemtower", "name": "보석타워", "discordChannels": ["1561709173522178068", "보석타워-버그-제보"], "slackChannel": "#보석타워-알림", "botName": "보석타워 운영봇", "icon": "https://raw.githubusercontent.com/ljhljh0703-cmd/game-ops-platform/main/docs/brand/gemtower.png", "repo": "ljhljh0703-cmd/uzmap-forge", "qa": true, "jiraProject": ""},
     {"code": "movefu", "name": "무브퓨", "discordChannels": ["1562047682782957711", "무브퓨-버그-제보"], "slackChannel": "#무브퓨-알림", "botName": "무브퓨 운영봇", "icon": "https://raw.githubusercontent.com/ljhljh0703-cmd/game-ops-platform/main/docs/brand/movefu.png", "repo": "ljhljh0703-cmd/few-moves", "qa": true, "jiraProject": ""},
-    {"code": "constellation", "name": "성좌", "discordChannels": ["성좌-버그-제보"], "slackChannel": "#성좌-알림", "botName": "성좌 운영봇", "icon": "", "repo": "ljhljh0703-cmd/constellation-auto-battler", "qa": true, "jiraProject": ""}
+    {"code": "constellation", "name": "성좌", "discordChannels": ["1578616585705488527", "성좌-버그-제보"], "slackChannel": "#성좌-알림", "botName": "성좌 운영봇", "icon": "", "repo": "ljhljh0703-cmd/constellation-auto-battler", "qa": true, "jiraProject": ""}
   ]
 }
