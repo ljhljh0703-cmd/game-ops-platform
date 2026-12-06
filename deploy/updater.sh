@@ -96,8 +96,12 @@ check() {
     docker compose up -d backup >/dev/null 2>&1 || true
     tidy
     # 이 업데이터 자신이 바뀌었으면 마지막에 자신을 다시 만든다(이 줄 뒤로는 실행되지 않을 수 있다)
+    # 이 컨테이너 안에서 바로 하면 자기를 멈추는 순간 명령도 같이 죽어 업데이터가 사라진다. 바깥의 일회용 컨테이너에 맡긴다
     if [ "$cur" != none ] && ! git diff --quiet "$cur" HEAD -- deploy/updater.sh docker-compose.yml; then
-      docker compose up -d --force-recreate --no-deps updater >/dev/null 2>&1
+      say "업데이터 자신을 새로 만듦"
+      docker run -d --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD:$PWD" -w "$PWD" -e HOME="$HOME" \
+        docker:27-cli sh -c 'sleep 5; docker compose up -d --force-recreate --no-deps updater' >/dev/null 2>&1 \
+        || say "업데이터 새로 만들기 맡기기 실패"
     fi
     return 0
   fi
