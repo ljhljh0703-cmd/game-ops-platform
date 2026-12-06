@@ -29,6 +29,11 @@ public class FixWatcher {
     /** ops-12 · ops 12 · ops#12 · OPS-12 */
     static final Pattern REF = Pattern.compile("(?i)(?<![\\w-])ops[-_ ]?#?(\\d{1,7})(?!\\d)");
     static final int LOOKBACK_HOURS = 24;
+    private final Map<String, OffsetDateTime> failingSince = new java.util.concurrent.ConcurrentHashMap<>();
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    com.ljh.gameops.notify.OutboxService outbox;
+
+    private static String cut(String s, int n) { return s == null ? "" : s.length() > n ? s.substring(0, n) : s; }
 
     private final GitHubRepoReader github;
     private final GameCatalog games;
@@ -64,8 +69,16 @@ public class FixWatcher {
             if (g.repo() == null) continue;
             try {
                 scan(g);
+                failingSince.remove(g.repo());
             } catch (RuntimeException e) {
                 log.debug("깃허브 보기 실패 {}: {}", g.repo(), e.getMessage());
+                OffsetDateTime first = failingSince.computeIfAbsent(g.repo(), k -> OffsetDateTime.now(clock));
+                if (first.isBefore(OffsetDateTime.now(clock).minusHours(1)) && outbox != null) {
+                    outbox.enqueueOnce(com.ljh.gameops.notify.NotificationType.OPS_ALERT, Map.of("text",
+                            "⚠️ " + g.name() + " 저장소를 한 시간 넘게 못 읽고 있어요. 고친 PR 을 합쳐도 해결 처리가 안 돼요. 깃허브 토큰(만료나 권한)을 확인해 주세요: "
+                                    + cut(e.getMessage(), 120)),
+                            "github-read:" + g.repo() + ":" + java.time.LocalDate.now(clock));
+                }
             }
         }
     }
@@ -74,7 +87,17 @@ public class FixWatcher {
     public List<Long> scan(GameSpec g) {
         Long gameId = gameRepo.findByCode(g.code()).map(x -> x.getId()).orElse(null);
         if (gameId == null) return List.of();
-        OffsetDateTime since = OffsetDateTime.now(clock).minusHours(LOOKBACK_HOURS);
+        // 기본 24시간. 맥이 더 오래 꺼져 있었으면 마지막으로 다 본 때부터(최대 30일) 다시 본다
+        OffsetDateTime now = OffsetDateTime.now(clock);
+        OffsetDateTime since = now.minusHours(LOOKBACK_HOURS);
+        String key = "fixwatch:" + g.repo();
+        List<String> last = jdbc.queryForList("SELECT value FROM app_meta WHERE key = ?", String.class, key);
+        if (!last.isEmpty()) {
+            try {
+                OffsetDateTime seen = OffsetDateTime.parse(last.get(0)).minusHours(1);
+                if (seen.isBefore(since)) since = seen.isBefore(now.minusDays(30)) ? now.minusDays(30) : seen;
+            } catch (RuntimeException ignore) {}
+        }
         List<Long> done = new ArrayList<>();
         for (GitHubRepoReader.Merged pr : github.recentlyMerged(g.repo())) {
             if (pr.mergedAt() == null || pr.mergedAt().isBefore(since)) continue;
@@ -96,6 +119,7 @@ public class FixWatcher {
             record(g.repo(), "COMMIT", c.sha(), r);
             done.addAll(r);
         }
+        jdbc.update("INSERT INTO app_meta (key, value) VALUES (?, ?) ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value", key, now.toString());
         if (!done.isEmpty()) log.info("고친 코드가 들어와 해결: {} → {}", g.repo(), done);
         return done;
     }

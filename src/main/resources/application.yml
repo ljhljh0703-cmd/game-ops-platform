@@ -139,6 +139,9 @@ gameops:
     api-token: ${JIRA_API_TOKEN:}
     # 만든 티켓이 완료로 옮겨졌는지 보는 간격
     watch-ms: ${JIRA_WATCH_MS:60000}
+  ops:
+    # 바깥 감시 주소(Healthchecks.io 의 ping 주소 등). 5분마다 신호를 보내고, 끊기면 그쪽이 알린다(결정 50)
+    heartbeat-url: ${HEARTBEAT_URL:}
   weekly-report:
     cron: "0 0 9 * * MON"
     zone: Asia/Seoul

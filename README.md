@@ -21,7 +21,7 @@ cd agent/mcp-server && npm ci && npm test    # AI 에이전트용 MCP 서버 테
 ./gradlew evalClassifier                     # 정답 붙인 제보로 분류 정확도 평가
 ```
 
-2026-10-21 컨테이너에서 돌린 결과: `./gradlew test` 214개 통과(실패 0) · `npm test` 15개 통과 · `evalClassifier` 분류 정확도 dev 100%, 회귀 문장 17/17.
+2026-12-06 컨테이너에서 돌린 결과: `./gradlew test` 260개 통과(실패 0), `npm test` 15개 통과, `evalClassifier` 분류 정확도 dev 100%, 회귀 문장 17/17.
 
 **구조**
 
@@ -37,7 +37,7 @@ config/ · docs/                  게임 목록·분류 규칙 / API·운영·�
 **누가 무엇을**
 
 - 내가 정한 것: 기획·설계·판정 (이주형)
-- AI로 짠 것: 코드 작성, AI 코딩 도구(Claude)와 함께. 커밋 54개 모두 `Co-Authored-By: Claude` 표기
+- AI로 짠 것: 코드 작성, AI 코딩 도구(Claude)와 함께. 커밋 86개 모두 `Co-Authored-By: Claude` 표기(2026-12-06 기준)
 - 내가 확인한 것: 검증 (이주형)
 
 ---

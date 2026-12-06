@@ -118,7 +118,7 @@
 </dl>
 <dl class="cp-facts">
 <dt>만든 사람</dt> <dd>이주형</dd>
-<dt>기간</dt> <dd>2026-10-19 시작. 이 페이지 숫자는 2026-10-22 커밋 02fa2d0 기준입니다.</dd>
+<dt>기간</dt> <dd>2026-10-19 시작. 이 페이지 숫자는 2026-12-06 기준입니다.</dd>
 <dt>단계</dt> <dd>플레이어 5명 이하와 시험 운영</dd>
 <dt>쓴 도구</dt> <dd>Java 21, Spring Boot 3.3, PostgreSQL, Discord, Slack, GitHub, Claude 플러그인</dd>
 </dl>
@@ -269,10 +269,10 @@
 <tr><td>초당 108건</td><td>서로 다른 문제 240가지 제보 3,000건을 50개씩 동시에 보낸 처리량. 실패 0건</td><td>2코어, 서버 메모리 512MB, 서버와 DB와 시험 도구가 한 기계, AI 끔. 2026-10-22, docs/LOAD.md</td></tr>
 <tr><td>1,000건 → 이슈 1개</td><td>같은 버그 제보 1,000건을 동시에 보냈을 때 묶인 이슈 수. 제보 수 어긋남 0건</td><td>같은 기계, 같은 날</td></tr>
 <tr><td>초당 30건 → 72건</td><td>열린 이슈 2,000개 위에 새 제보 500건을 보낸 처리량. 고치기 전과 후</td><td>같은 기계, 같은 날</td></tr>
-<tr><td>246건, 15건</td><td>통과한 서버 테스트 수(부하 시험 제외), AI 도구 테스트 수</td><td>커밋 02fa2d0, 2026-10-22</td></tr>
-<tr><td>44건</td><td>설계 결정 기록. 고른 안, 버린 안, 이유</td><td>같은 커밋의 docs/decisions.md</td></tr>
-<tr><td>10건</td><td>막혔던 문제 기록. 건마다 재발을 막는 테스트</td><td>같은 커밋의 docs/stuck-notes.md</td></tr>
-<tr><td>61개</td><td>커밋 수</td><td>2026-10-19부터 10-22까지, 커밋 02fa2d0 기준</td></tr>
+<tr><td>260건, 15건</td><td>통과한 서버 테스트 수(부하 시험 제외), AI 도구 테스트 수</td><td>2026-12-06</td></tr>
+<tr><td>50건</td><td>설계 결정 기록. 고른 안, 버린 안, 이유</td><td>같은 날의 docs/decisions.md</td></tr>
+<tr><td>10건</td><td>막혔던 문제 기록. 건마다 재발을 막는 테스트</td><td>같은 날의 docs/stuck-notes.md</td></tr>
+<tr><td>86개</td><td>커밋 수</td><td>2026-10-19부터 12-06까지</td></tr>
 </tbody></table>
 </div></details>
 <p class="cp-note">평가 문장 90건과 묶기 평가 40쌍은 플레이어가 쓴 글이 아닌 AI 초안이고, 정답은 한 사람이 붙였습니다.</p>
@@ -373,7 +373,7 @@
 </ul>
 </div></details>
 
-<details class="cp-detail" id="later"><summary><div><h3>2026-10-22 뒤에 더한 기능</h3> <span>설계 결정 기록 45번부터 49번</span></div></summary>
+<details class="cp-detail" id="later"><summary><div><h3>2026-10-22 뒤에 더한 기능</h3> <span>설계 결정 기록 45번부터 50번</span></div></summary>
 <div class="cp-body">
 <ul class="cp-list">
 <li>놓친 제보 받기. 봇이 디스코드에 접속할 때 제보 채널의 최근 글 1,000개를 거슬러 읽어 받지 않은 글을 접수합니다(2026-10-27).</li>
@@ -381,6 +381,7 @@
 <li>명령어 추가. 디스코드 플레이어용 알려진 문제, 내 제보, 패치노트, 도움말과 슬랙 운영자용 이슈, 보류함, 놓친 제보(2026-10-27).</li>
 <li>슬랙 이슈 카드 개편. 제목 줄에 문제를 적고 다음 할 일 한 줄을 붙였습니다(2026-10-27).</li>
 <li>승인하면 개발 AI가 고치기. 슬랙 카드에서 수정안을 고르면 Codex가 고쳐 브랜치를 올리고, 서버가 연 PR을 카드의 합치기 버튼으로 반영합니다. 기본 설정은 꺼짐입니다(2026-10-28).</li>
+<li>보안과 운영 보강. 보안, 운영, 면접관 세 관점으로 공격해 본 뒤, Codex를 비밀값 없는 사용자로 가두고 정한 브랜치와 커밋만 합치게 했습니다. 알림 재시도, 놓친 주간 보고 따라잡기, 하루 한 번 데이터베이스 백업, 토큰 만료 알림을 더했습니다(2026-12-06).</li>
 </ul>
 <p>다섯 기능은 숫자 대장의 테스트 수, 결정 수, 커밋 수에 들어 있지 않습니다.</p>
 </div></details>
@@ -414,7 +415,7 @@
 <section class="ez-card wide" style="--tilt:.4deg"><span class="ez-tag">04 결과</span> <span class="ez-stamp">6 → 1</span>
 <p class="ez-band">실제 플레이어 제보 6건 → 개발 지시서 <b>1건</b></p>
 <div class="ez-bars" role="img" aria-label="분류 맞힌 비율: 개발용 60건 처음 65%, 지금 100%. 검증용 30건 지금 83%"><div><span>처음, 개발용 60건</span> <i style="--w:65%"></i> <b>65%</b></div> <div class="hi"><span>지금, 개발용 60건</span> <i style="--w:100%"></i> <b>100%</b></div> <div class="mid"><span>지금, 검증용 30건</span> <i style="--w:83%"></i> <b>83%</b></div></div>
-<p class="ez-small">보석타워, 2026-10-21. 분류는 키워드 규칙으로 2026-10-20에 쟀고 평가 문장의 정답은 한 사람이 붙였습니다. 테스트는 246건과 15건입니다.</p></section>
+<p class="ez-small">보석타워, 2026-10-21. 분류는 키워드 규칙으로 2026-10-20에 쟀고 평가 문장의 정답은 한 사람이 붙였습니다. 테스트는 260건과 15건입니다.</p></section>
 <section class="ez-card wide ez-row" style="--tilt:-.5deg"><span class="ez-tag">05 AI에게 주지 않은 권한</span>
 <div class="ez-evo"><img src="case/sticker-game-ops.webp" alt="운영 봇" width="64" height="66" style="height:110px;width:auto"></div>
 <p>AI 에이전트용 키로는 이슈를 해결이나 보류로 바꿀 수 없고, 결제와 크래시 규칙을 빼거나 낮추는 수정은 서버가 거절합니다.</p></section>

@@ -18,7 +18,19 @@ public class ApiQuota {
 
     private final AtomicReference<GitHub> github = new AtomicReference<>();
 
+    private final AtomicReference<java.time.OffsetDateTime> githubTokenExpires = new AtomicReference<>();
+
+    /** 깃허브 토큰이 끝나는 때(응답 머리글 github-authentication-token-expiration, 예: 2027-01-19 09:00:00 +0900). 모르면 null */
+    public java.time.OffsetDateTime githubTokenExpires() { return githubTokenExpires.get(); }
+
     public void updateGitHub(HttpHeaders h) {
+        String exp = h.getFirst("github-authentication-token-expiration");
+        if (exp != null) {
+            try {
+                githubTokenExpires.set(java.time.OffsetDateTime.parse(exp.strip(),
+                        java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss[ XX][ z]")));
+            } catch (RuntimeException ignore) {}
+        }
         String limit = h.getFirst("X-RateLimit-Limit"), remaining = h.getFirst("X-RateLimit-Remaining"), reset = h.getFirst("X-RateLimit-Reset");
         if (limit == null || remaining == null) return;
         try {

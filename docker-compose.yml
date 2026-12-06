@@ -78,6 +78,32 @@ services:
     entrypoint: ["sh", "deploy/updater.sh"]
     logging: *logs
 
+  # 데이터베이스 백업(결정 50): 하루 한 번 이 폴더의 backups/ 에 통째로 떠 두고 최근 7개만 남긴다.
+  # 되살리기: docker compose exec -T db psql -U gameops gameops < (압축 푼 파일)
+  backup:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      PGPASSWORD: ${DB_PASSWORD:-gameops}
+    volumes:
+      - ./backups:/backups
+    entrypoint:
+      - sh
+      - -c
+      - |
+        while true; do
+          f=/backups/gameops-$$(date +%Y%m%d).sql.gz
+          if [ ! -s "$$f" ]; then
+            pg_dump -h db -U gameops gameops | gzip > "$$f.tmp" && mv "$$f.tmp" "$$f" && echo "백업 $$f"
+            ls -1t /backups/gameops-*.sql.gz | tail -n +8 | xargs -r rm -f
+          fi
+          sleep 3600
+        done
+    logging: *logs
+
   # 개발 AI 러너(결정 49, 50): 슬랙에서 승인한 수정을 Codex 로 고쳐 브랜치를 올린다. .env 에 DEV_RUNNER_ENABLED=true 일 때만 일이 온다.
   # 울타리: 관리자 키 없음(깃허브 토큰에서 만든 러너 전용 키만), DB 에 못 닿는 별도 네트워크, 맥 Codex 폴더는 로그인 파일 하나만, CPU와 메모리 한도.
   # 깃허브 토큰에 게임 저장소 Contents와 Pull requests 쓰기 권한이 필요하다
