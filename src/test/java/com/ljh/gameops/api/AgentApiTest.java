@@ -32,7 +32,7 @@ class AgentApiTest extends IntegrationTest {
         report("movefu", "점프하면 캐릭터가 벽에 끼어요");
         ResponseEntity<List<Map<String, Object>>> r = http.exchange("/api/games", HttpMethod.GET, null,
                 new org.springframework.core.ParameterizedTypeReference<>() {});
-        assertThat(r.getBody()).extracting(m -> m.get("code")).containsExactly("jelly-panic", "gemtower", "movefu");
+        assertThat(r.getBody()).extracting(m -> m.get("code")).containsExactly("jelly-panic", "gemtower", "movefu", "constellation");
         assertThat(r.getBody()).filteredOn(m -> "movefu".equals(m.get("code")))
                 .extracting(m -> ((Number) m.get("openIssues")).longValue()).containsExactly(1L);
     }

@@ -42,13 +42,13 @@ class GameCatalogTest {
     }
 
     @Test
-    void 기본_목록은_세_게임이고_같이_올리는_config_파일과_같다() throws Exception {
+    void 기본_목록은_네_게임이고_같이_올리는_config_파일과_같다() throws Exception {
         String bundled;
         try (var in = getClass().getResourceAsStream("/games.json")) {
             bundled = new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8);
         }
         assertThat(GameCatalog.parse(bundled).all()).extracting(GameSpec::code)
-                .containsExactly("jelly-panic", "gemtower", "movefu");
+                .containsExactly("jelly-panic", "gemtower", "movefu", "constellation");
         assertThat(java.nio.file.Files.readString(java.nio.file.Path.of("config/games.json"))).isEqualTo(bundled);
     }
 }

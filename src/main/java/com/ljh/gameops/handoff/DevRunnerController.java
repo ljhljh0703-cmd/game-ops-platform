@@ -1,4 +1,4 @@
-// 개발 AI 러너가 쓰는 길(결정 49) — 일 가져가기·결과 돌려주기. 맥의 dev-runner 컨테이너만 부른다(관리자 키)
+// 개발 AI 러너가 쓰는 길(결정 49, 50) — 일 가져가기와 결과 돌려주기. 맥의 dev-runner 컨테이너만 부른다(러너 전용 키, 관리자 키는 안 받음)
 package com.ljh.gameops.handoff;
 
 import com.ljh.gameops.common.AdminGuard;
@@ -24,7 +24,7 @@ public class DevRunnerController {
     @Operation(summary = "개발 AI 일 하나 가져가기", description = "수정안 쓰기(PLAN)나 고치기(FIX). 일이 없거나 러너가 꺼져 있으면 204")
     @SecurityRequirement(name = "adminKey")
     public ResponseEntity<DevFixService.Job> claim(@RequestHeader(value = "X-Api-Key", required = false) String apiKey) {
-        guard.requireAdmin(apiKey);
+        guard.requireRunner(apiKey);
         return fixes.claim().map(ResponseEntity::ok).orElseGet(() -> ResponseEntity.noContent().build());
     }
 
@@ -35,7 +35,7 @@ public class DevRunnerController {
     @SecurityRequirement(name = "adminKey")
     public Map<String, Object> result(@RequestHeader(value = "X-Api-Key", required = false) String apiKey, @PathVariable long id,
                                       @RequestBody ResultRequest req) {
-        guard.requireAdmin(apiKey);
+        guard.requireRunner(apiKey);
         fixes.report(id, new DevFixService.Result(Boolean.TRUE.equals(req.ok()), DevFixService.cut(req.output(), 20_000), req.branch(),
                 req.files(), DevFixService.cut(req.error(), 600)));
         return Map.of("ok", true);

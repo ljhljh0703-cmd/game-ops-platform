@@ -64,6 +64,14 @@ class WeeklyReportTest extends IntegrationTest {
         assertThat(sender.sent).extracting(n -> n.text()).anyMatch(t -> t.startsWith("[보석타워]"))
                 .anyMatch(t -> t.startsWith("[젤리 패닉]")).anyMatch(t -> t.startsWith("[무브퓨]"));
         // 주간 보고도 게임별 슬랙 채널로 가도록 게임 코드가 붙어 있다
-        assertThat(sender.sent).extracting(n -> n.gameCode()).containsExactlyInAnyOrder("gemtower", "jelly-panic", "movefu");
+        assertThat(sender.sent).extracting(n -> n.gameCode()).containsExactlyInAnyOrder("gemtower", "jelly-panic", "movefu", "constellation");
+    }
+
+    @Test
+    void 놓친_주는_따라잡고_보낸_적_없는_게임은_건너뛴다() {
+        assertThat(job.catchUp()).isZero(); // 처음 설치한 서버: 지난 보고를 쏟지 않는다
+        outbox.saveAndFlush(new com.ljh.gameops.notify.OutboxMessage(NotificationType.WEEKLY_REPORT, "{}", "weekly:gemtower:2000-01-03"));
+        assertThat(job.catchUp()).isEqualTo(3); // 보석타워만, 최근 세 주
+        assertThat(job.catchUp()).isZero();
     }
 }

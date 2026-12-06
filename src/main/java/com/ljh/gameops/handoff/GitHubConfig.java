@@ -58,7 +58,7 @@ public class GitHubConfig {
                     throw new IllegalStateException(why, e);
                 }
             }
-            public Created openPr(String repo, String branch, String title, String body) {
+            public Pr openPr(String repo, String branch, String title, String body) {
                 checkRepo(repo);
                 try {
                     JsonNode info = client.get().uri("/repos/" + repo).retrieve().body(JsonNode.class);
@@ -66,22 +66,23 @@ public class GitHubConfig {
                     JsonNode r = client.post().uri("/repos/" + repo + "/pulls").contentType(MediaType.APPLICATION_JSON)
                             .body(Map.of("title", title, "head", branch, "base", base, "body", body))
                             .retrieve().body(JsonNode.class);
-                    return new Created(r.path("number").asInt(), r.path("html_url").asText());
+                    return new Pr(r.path("number").asInt(), r.path("html_url").asText(), r.path("head").path("sha").asText(""));
                 } catch (RestClientResponseException e) {
                     throw new IllegalStateException(why(e, repo, "PR 만들기(Pull requests 쓰기)"), e);
                 }
             }
 
-            public void mergePr(String repo, int number, String title) {
+            public void mergePr(String repo, int number, String title, String headSha) {
+                if (headSha == null || headSha.isBlank()) throw new IllegalStateException("PR 을 열 때의 커밋 기록이 없어 합치지 않아요. 깃허브에서 직접 확인해 주세요");
                 checkRepo(repo);
                 try {
                     client.put().uri("/repos/" + repo + "/pulls/" + number + "/merge").contentType(MediaType.APPLICATION_JSON)
-                            .body(Map.of("merge_method", "squash", "commit_title", title + " (#" + number + ")"))
+                            .body(Map.of("merge_method", "squash", "commit_title", title + " (#" + number + ")", "sha", headSha))
                             .retrieve().toBodilessEntity();
                 } catch (RestClientResponseException e) {
                     int code = e.getStatusCode().value();
                     if (code == 405) throw new IllegalStateException("깃허브가 지금은 합칠 수 없대요(검사 실패나 충돌). PR 화면에서 확인해 주세요", e);
-                    if (code == 409) throw new IllegalStateException("기본 브랜치가 그새 바뀌어 충돌이 났어요. PR 화면에서 확인해 주세요", e);
+                    if (code == 409) throw new IllegalStateException("PR 을 연 뒤에 코드가 더 올라왔어요. 검토한 코드와 달라서 합치지 않았어요. 깃허브에서 확인해 주세요", e);
                     throw new IllegalStateException(why(e, repo, "합치기(Contents 쓰기)"), e);
                 }
             }

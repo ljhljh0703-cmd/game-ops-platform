@@ -46,7 +46,8 @@ public class OutboxMessage {
         if (attempts >= maxAttempts) {
             this.status = OutboxStatus.FAILED;
         } else {
-            long delay = baseBackoffMs * (1L << (attempts - 1)); // 1, 2, 4, 8배
+            // 1, 2, 4, 8배로 늘리되 30분을 넘기지 않는다(맥이 깨어난 직후나 슬랙이 잠깐 멈춰도 몇 시간은 버틴다)
+            long delay = Math.min(baseBackoffMs * (1L << Math.min(attempts - 1, 20)), 30L * 60 * 1000);
             this.nextAttemptAt = OffsetDateTime.now().plusNanos(delay * 1_000_000);
         }
     }

@@ -54,6 +54,19 @@ public class OutboxDispatcher {
         sender.send(renderer.render(m));
     }
 
+    @org.springframework.beans.factory.annotation.Autowired
+    org.springframework.jdbc.core.JdbcTemplate jdbc;
+
+    /** 끝내 실패한 알림도 사흘 안 것은 6시간마다 세 번 더 해 본다(맥이 오래 꺼졌다 켜졌을 때 카드와 보고를 잃지 않게). 다시 살린 수 */
+    @Scheduled(initialDelay = 120_000, fixedDelay = 6 * 3600_000L)
+    public int revive() {
+        if (jdbc == null) return 0;
+        return jdbc.update("""
+                UPDATE notification_outbox SET status = 'PENDING', attempts = GREATEST(attempts - 3, 0), next_attempt_at = now()
+                WHERE status = 'FAILED' AND created_at > now() - interval '3 days'
+                """);
+    }
+
     @Scheduled(fixedDelayString = "${gameops.outbox.poll-ms}")
     public void poll() {
         dispatchDue();

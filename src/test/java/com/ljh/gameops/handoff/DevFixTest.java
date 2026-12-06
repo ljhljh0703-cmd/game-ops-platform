@@ -32,7 +32,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 @Import(DevFixTest.FakeGitHubConfig.class)
-@TestPropertySource(properties = "gameops.dev-runner.enabled=true")
+@TestPropertySource(properties = {"gameops.dev-runner.enabled=true", "gameops.dev-runner.key=test-runner-key"})
 class DevFixTest extends IntegrationTest {
     static class FakeGitHub implements GitHubIssues {
         final List<String[]> issues = new CopyOnWriteArrayList<>();
@@ -42,11 +42,12 @@ class DevFixTest extends IntegrationTest {
             issues.add(new String[]{repo, title, body});
             return new Created(issues.size() + 40, "https://github.com/" + repo + "/issues/" + (issues.size() + 40));
         }
-        public Created openPr(String repo, String branch, String title, String body) {
+        final List<String> mergedSha = new CopyOnWriteArrayList<>();
+        public Pr openPr(String repo, String branch, String title, String body) {
             prs.add(new String[]{repo, branch, title, body});
-            return new Created(prs.size() + 70, "https://github.com/" + repo + "/pull/" + (prs.size() + 70));
+            return new Pr(prs.size() + 70, "https://github.com/" + repo + "/pull/" + (prs.size() + 70), "sha" + prs.size());
         }
-        public void mergePr(String repo, int number, String title) { merged.add(number); }
+        public void mergePr(String repo, int number, String title, String headSha) { merged.add(number); mergedSha.add(headSha); }
         public boolean ready() { return true; }
     }
 
@@ -64,12 +65,12 @@ class DevFixTest extends IntegrationTest {
     @Autowired ObjectMapper mapper;
 
     @BeforeEach
-    void reset() { github.issues.clear(); github.prs.clear(); github.merged.clear(); }
+    void reset() { github.issues.clear(); github.prs.clear(); github.merged.clear(); github.mergedSha.clear(); }
 
     private HttpHeaders key() {
         HttpHeaders h = new HttpHeaders();
         h.setContentType(MediaType.APPLICATION_JSON);
-        h.set("X-Api-Key", "test-agent-key");
+        h.set("X-Api-Key", "test-runner-key");
         return h;
     }
 
@@ -139,6 +140,7 @@ class DevFixTest extends IntegrationTest {
         // 5) 합치기 → 합침. 운영 이슈 해결은 FixWatcher 가 합쳐진 PR 에서
         fixes.merge(fixId, "slack:U1", null, null);
         assertThat(github.merged).containsExactly(71);
+        assertThat(github.mergedSha).containsExactly("sha1");
         assertThat(SlackCards.digestCard(digestCards.current(d)).getBlocks().toString()).contains("합침", "고쳤어요");
         assertThat(jdbc.queryForList("SELECT action FROM audit_log WHERE action LIKE 'DEV_FIX%' ORDER BY id", String.class))
                 .containsExactly("DEV_FIX_PLAN", "DEV_FIX_APPROVE", "DEV_FIX_PR", "DEV_FIX_MERGE");
@@ -168,6 +170,37 @@ class DevFixTest extends IntegrationTest {
         assertThat(fixes.forDigest(d).get(0).state()).isEqualTo(DevFixService.State.FAILED);
         assertThat(fixes.forDigest(d).get(0).error()).contains("바꾼 파일이 없어요");
         assertThat(github.prs).isEmpty();
+    }
+
+    @Test
+    void 관리자_키로는_러너_길을_못_쓰고_정해진_브랜치와_파일만_PR() {
+        HttpHeaders admin = new HttpHeaders();
+        admin.set("X-Api-Key", "test-agent-key");
+        assertThat(http.exchange("/api/admin/dev-jobs/claim", HttpMethod.POST, new HttpEntity<>(admin), String.class).getStatusCode())
+                .isEqualTo(HttpStatus.FORBIDDEN);
+
+        intake.submit(new SubmitReport("jelly-panic", SourceChannel.API, null, "a", "점수가 안 올라가요", null));
+        long d = feedback.post("jelly-panic", 7, "*점수*", "ai-agent");
+        long fixId = ((Number) claim().getBody().get("id")).longValue();
+        result(fixId, Map.of("ok", true, "output", "{\"summary\":\"ops-77 고치고 closes #3 @everyone\",\"items\":[],\"options\":[{\"key\":\"A\",\"title\":\"ops-5 고침\",\"detail\":\"d\",\"recommended\":true}]}"));
+        var plan = fixes.forDigest(d).get(0).plan();
+        assertThat(plan.summary()).doesNotContain("ops-77", "#3", "@").contains("운영 번호 77");
+        assertThat(plan.options().get(0).title()).doesNotContain("ops-5");
+
+        fixes.approve(fixId, "A", "slack:U1", null, null);
+        claim();
+        result(fixId, Map.of("ok", true, "branch", "main", "files", List.of("a.js"), "output", "x"));
+        assertThat(fixes.forDigest(d).get(0).error()).contains("정해진 브랜치가 아니");
+        fixes.retry(fixId, "slack:U1", null, null);
+        claim();
+        result(fixId, Map.of("ok", true, "branch", "ops/fix-" + d + "-jelly-panic", "files", List.of(".github/workflows/x.yml"), "output", "x"));
+        assertThat(fixes.forDigest(d).get(0).error()).contains("손대면 안 되는 파일");
+        fixes.retry(fixId, "slack:U1", null, null);
+        claim();
+        result(fixId, Map.of("ok", true, "branch", "ops/fix-" + d + "-jelly-panic", "files", List.of("a.js"),
+                "output", "고쳤어요 ops-999 도 같이, closes #4\nFIXED:"));
+        assertThat(github.prs).hasSize(1);
+        assertThat(github.prs.get(0)[3]).doesNotContain("ops-999", "closes #4");
     }
 
     @Test

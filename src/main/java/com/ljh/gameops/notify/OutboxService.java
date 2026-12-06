@@ -47,4 +47,9 @@ public class OutboxService {
             return false;
         }
     }
+
+    /** 이 머리말로 시작하는 중복 막기 키가 하나라도 있는지(주간 보고를 보낸 적 있는지 등) */
+    public boolean hasDedupePrefix(String prefix) {
+        return repository.existsByDedupeKeyStartingWith(prefix);
+    }
 }

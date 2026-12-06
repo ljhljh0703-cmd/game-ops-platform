@@ -17,4 +17,6 @@ public interface OutboxRepository extends JpaRepository<OutboxMessage, Long> {
     List<OutboxMessage> lockDue(int limit);
 
     List<OutboxMessage> findByTypeOrderByIdAsc(NotificationType type);
+
+    boolean existsByDedupeKeyStartingWith(String prefix);
 }

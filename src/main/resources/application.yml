@@ -44,8 +44,9 @@ gameops:
     ai-candidates: ${DEDUPE_AI_CANDIDATES:3}
   outbox:
     batch-size: 20
-    max-attempts: 5
-    base-backoff-ms: 2000
+    # 5초부터 두 배씩, 30분 상한. 16번이면 약 4시간 버틴다. 끝내 실패한 것도 사흘 동안은 6시간마다 세 번씩 더 해 본다
+    max-attempts: 16
+    base-backoff-ms: 5000
     poll-ms: ${OUTBOX_POLL_MS:5000}
   classifier:
     rules-file: ${CLASSIFIER_RULES_FILE:}

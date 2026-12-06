@@ -3,6 +3,7 @@ gameops:
   author-hash-salt: test-salt-123456
   outbox:
     poll-ms: 3600000
+    max-attempts: 5
     base-backoff-ms: 1
   admin:
     api-keys:

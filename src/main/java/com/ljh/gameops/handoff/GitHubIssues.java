@@ -7,16 +7,19 @@ import java.util.List;
 public interface GitHubIssues {
     record Created(int number, String url) {}
 
+    /** 연 PR. headSha = 열 때 브랜치 끝 커밋. 합칠 때 이 커밋일 때만 합친다(그새 누가 코드를 더 얹으면 거절) */
+    record Pr(int number, String url, String headSha) {}
+
     /** 이슈를 만든다. 실패하면 이유를 담은 예외 */
     Created create(String repo, String title, String body, List<String> labels);
 
     /** PR 열기(결정 49 — 러너가 올린 브랜치를 기본 브랜치로). 실패하면 이유를 담은 예외 */
-    default Created openPr(String repo, String branch, String title, String body) {
+    default Pr openPr(String repo, String branch, String title, String body) {
         throw new IllegalStateException("깃허브 토큰이 없어요(.env 의 GITHUB_TOKEN)");
     }
 
     /** PR 합치기(스쿼시). 실패하면 이유를 담은 예외 */
-    default void mergePr(String repo, int number, String title) {
+    default void mergePr(String repo, int number, String title, String headSha) {
         throw new IllegalStateException("깃허브 토큰이 없어요(.env 의 GITHUB_TOKEN)");
     }
 

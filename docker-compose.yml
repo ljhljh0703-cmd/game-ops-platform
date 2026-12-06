@@ -1,4 +1,11 @@
 # 로컬 실행 — 서버 + PostgreSQL. 실제 디스코드·슬랙 연결은 .env 에 토큰을 넣고 enabled=true 로
+# 컨테이너 기록은 서비스마다 10MB 3개까지만(맥 디스크가 차지 않게)
+x-logging: &logs
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   db:
     image: postgres:16-alpine
@@ -12,6 +19,7 @@ services:
     # 아래 두 줄의 주석을 풀고 왼쪽 숫자를 비어 있는 포트로 바꾼다.
     # ports:
     #   - "55432:5432"
+    logging: *logs
     volumes:
       - db-data:/var/lib/postgresql/data
     healthcheck:
@@ -46,6 +54,11 @@ services:
     # 내 컴퓨터 안에서만 열린다(같은 와이파이의 다른 기기도 못 들어온다). 바깥은 슬랙 버튼 주소 하나뿐.
     ports:
       - "127.0.0.1:8080:8080"
+    # default: DB와 업데이터, runner: 개발 AI 러너(러너는 DB에 못 닿는다)
+    networks:
+      - default
+      - runner
+    logging: *logs
 
   # 자동 업데이트(결정 46): 깃허브 main 에 새 커밋이 오면 이 폴더를 맞추고 서버를 새로 만들어 켠다. 안 켜지면 되돌린다.
   # 끄기: .env 에 AUTO_UPDATE=false. 같은 경로로 폴더를 연결해야 서버를 다시 만들 때 경로가 맞는다.
@@ -63,9 +76,11 @@ services:
         target: ${PWD}
       - /var/run/docker.sock:/var/run/docker.sock
     entrypoint: ["sh", "deploy/updater.sh"]
+    logging: *logs
 
-  # 개발 AI 러너(결정 49): 슬랙에서 승인한 수정을 Codex 로 고쳐 브랜치를 올린다. .env 에 DEV_RUNNER_ENABLED=true 일 때만 일이 온다.
-  # Codex 로그인은 맥의 ~/.codex(codex login 한 번)를 쓴다. 깃허브 토큰에 게임 저장소 Contents·Pull requests 쓰기 권한이 필요하다
+  # 개발 AI 러너(결정 49, 50): 슬랙에서 승인한 수정을 Codex 로 고쳐 브랜치를 올린다. .env 에 DEV_RUNNER_ENABLED=true 일 때만 일이 온다.
+  # 울타리: 관리자 키 없음(깃허브 토큰에서 만든 러너 전용 키만), DB 에 못 닿는 별도 네트워크, 맥 Codex 폴더는 로그인 파일 하나만, CPU와 메모리 한도.
+  # 깃허브 토큰에 게임 저장소 Contents와 Pull requests 쓰기 권한이 필요하다
   dev-runner:
     build:
       context: .
@@ -75,13 +90,21 @@ services:
       - app
     environment:
       OPS_API: http://app:8080
-      ADMIN_API_KEY: ${ADMIN_API_KEY:-}
       GITHUB_TOKEN: ${GITHUB_TOKEN:-}
-      CODEX_HOME: /codex
-      HOST_CODEX: /host-codex
+      HOST_AUTH: /host-codex/auth.json
     volumes:
-      # 맥 Codex 폴더. 러너는 여기서 로그인 파일만 복사해 쓴다
-      - ${HOME}/.codex:/host-codex
+      # 맥 Codex 로그인 파일 하나만(설정과 대화 기록은 연결하지 않는다)
+      - type: bind
+        source: ${HOME}/.codex/auth.json
+        target: /host-codex/auth.json
+        bind:
+          create_host_path: false
+    networks:
+      - runner
+    cpus: 2
+    mem_limit: 3g
+    pids_limit: 512
+    logging: *logs
 
   # 슬랙 버튼용 공개 주소. SLACK_SIGNING_SECRET 이 있을 때 start.sh 가 함께 켠다(직접 켤 때: docker compose --profile slack-buttons up -d).
   # gateway 는 /slack/interactions 하나만 서버로 넘기고, tunnel 은 그 문만 인터넷에 연결한다.
@@ -107,3 +130,7 @@ services:
 
 volumes:
   db-data:
+
+networks:
+  default:
+  runner:
