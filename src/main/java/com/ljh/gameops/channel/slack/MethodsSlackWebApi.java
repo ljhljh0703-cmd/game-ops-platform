@@ -69,13 +69,31 @@ public class MethodsSlackWebApi implements SlackWebApi {
 
     @Override
     public boolean postShot(String channel, String threadTs, String fileName, byte[] data) {
+        // 라이브러리의 한 번에 올리기는 앞 단계가 실패하면 이유 없이 멈춰서(null), 세 단계를 직접 부른다
         try {
-            var r = client.filesUploadV2(com.slack.api.methods.request.files.FilesUploadV2Request.builder()
-                    .channel(channel).threadTs(threadTs).filename(fileName).title(fileName).fileData(data).requestFileInfo(false).build());
-            if (!r.isOk()) log.warn("슬랙 그림 올리기 실패: {} {} (files:write 권한 확인)", r.getError(), r.getNeeded());
-            return r.isOk();
+            var url = client.filesGetUploadURLExternal(com.slack.api.methods.request.files.FilesGetUploadURLExternalRequest.builder()
+                    .filename(fileName).length(data.length).build());
+            if (!url.isOk()) {
+                log.warn("슬랙 그림 올리기 실패(주소 받기): {} {}", url.getError(), url.getNeeded());
+                return false;
+            }
+            var put = java.net.http.HttpClient.newHttpClient().send(
+                    java.net.http.HttpRequest.newBuilder(java.net.URI.create(url.getUploadUrl()))
+                            .timeout(java.time.Duration.ofSeconds(30))
+                            .POST(java.net.http.HttpRequest.BodyPublishers.ofByteArray(data)).build(),
+                    java.net.http.HttpResponse.BodyHandlers.discarding());
+            if (put.statusCode() != 200) {
+                log.warn("슬랙 그림 올리기 실패(파일 보내기): 응답 {}", put.statusCode());
+                return false;
+            }
+            var done = client.filesCompleteUploadExternal(com.slack.api.methods.request.files.FilesCompleteUploadExternalRequest.builder()
+                    .files(List.of(com.slack.api.methods.request.files.FilesCompleteUploadExternalRequest.FileDetails.builder()
+                            .id(url.getFileId()).title(fileName).build()))
+                    .channelId(channel).threadTs(threadTs).build());
+            if (!done.isOk()) log.warn("슬랙 그림 올리기 실패(마무리): {} {}", done.getError(), done.getNeeded());
+            return done.isOk();
         } catch (Exception e) {
-            log.warn("슬랙 그림 올리기 실패: {}", e.getMessage());
+            log.warn("슬랙 그림 올리기 실패: {}", e.toString(), e);
             return false;
         }
     }
