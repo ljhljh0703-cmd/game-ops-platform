@@ -319,12 +319,14 @@ QA 가 버그 제보를 받으면 먼저 묻는 네 가지를 같이 받는다. 
 
 ### 슬랙 앱 설정 (처음 한 번)
 
-1. OAuth & Permissions > Bot Token Scopes 에 `chat:write.customize` 추가(봇 얼굴용)
+1. OAuth & Permissions > Bot Token Scopes 에 `chat:write.customize` 추가(봇 얼굴용), `files:write` 추가(제보 그림을 카드 댓글로)
 2. App Home > Home Tab 켜기
 3. Event Subscriptions 켜기 > Request URL 에 `start.sh` 가 보여 주는 `…/slack/events` > Subscribe to bot events 에 `app_home_opened`
 4. Slash Commands > Create New Command > `/피드백정리`, Request URL 에 `…/slack/commands` (권한 `commands` 가 붙는다)
 5. 다시 설치(Reinstall to Workspace)
 6. `.env` 에 `SLACK_CUSTOM_IDENTITY=true` 를 넣고 `start.sh` 다시 실행
+
+제보에 붙은 디스코드 그림은 1분마다 받아 그 이슈 카드 댓글에 파일로 올린다(디스코드 첨부 주소는 하루쯤 지나면 닫히므로). 같은 그림은 한 번만, 이슈당 6장까지. 받기에 실패한 주소는 다시 시도하지 않고, `files:write` 가 없어 올리기에 실패하면 권한이 생긴 뒤 다시 올린다.
 
 플레이어 글은 슬랙 서식 문자를 바꿔 넣어 `<!channel>` 같은 전체 호출이나 가짜 링크가 동작하지 않는다. 슬랙 앱에 추가 권한은 필요 없다(chat:write 로 카드 바꾸기, 입력 창은 버튼과 같은 주소로 들어온다).
 

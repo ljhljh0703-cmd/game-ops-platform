@@ -20,6 +20,9 @@ public interface SlackWebApi {
 
     default void updatePatchCard(String channel, String ts, com.ljh.gameops.notify.PatchCard card) {}
 
+    /** 제보 그림 한 장을 카드 댓글(threadTs)에 파일로 올린다(files:write 권한). 올렸으면 true. 바로 보낸다 */
+    default boolean postShot(String channel, String threadTs, String fileName, byte[] data) { return false; }
+
     /** 그 사람의 앱 홈 탭에 화면을 올린다(views.publish). 바로 보낸다 */
     boolean publishHome(String userId, View view);
 }

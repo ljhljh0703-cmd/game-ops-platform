@@ -67,6 +67,19 @@ public class MethodsSlackWebApi implements SlackWebApi {
         }
     }
 
+    @Override
+    public boolean postShot(String channel, String threadTs, String fileName, byte[] data) {
+        try {
+            var r = client.filesUploadV2(com.slack.api.methods.request.files.FilesUploadV2Request.builder()
+                    .channel(channel).threadTs(threadTs).filename(fileName).title(fileName).fileData(data).build());
+            if (!r.isOk()) log.warn("슬랙 그림 올리기 실패: {} (files:write 권한 확인)", r.getError());
+            return r.isOk();
+        } catch (Exception e) {
+            log.warn("슬랙 그림 올리기 실패: {}", e.getMessage());
+            return false;
+        }
+    }
+
     private void update(String channel, String ts, String text, com.slack.api.model.Attachment attachment) {
         if (channel == null || ts == null) return;
         pool.submit(() -> {
