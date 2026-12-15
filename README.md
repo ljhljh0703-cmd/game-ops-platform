@@ -3,6 +3,8 @@
 > 플레이어 제보가 그대로 개발 지시서가 되는 라이브 운영 자동화 서버. 디스코드 버그 제보를 분류하고 같은 문제끼리 묶어 슬랙 버튼 하나로 개발 지시서를 만들고, 고친 코드가 합쳐지면 제보한 플레이어에게 답장합니다.
 >
 > 작품 페이지: https://ljhljh0703-cmd.github.io/game-ops-platform/portfolio/
+>
+> 시연 영상(80초): [portfolio/demo.mp4](portfolio/demo.mp4)
 
 **실행**
 
