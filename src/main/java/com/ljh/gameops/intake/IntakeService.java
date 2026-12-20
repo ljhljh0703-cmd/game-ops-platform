@@ -135,11 +135,13 @@ public class IntakeService {
         if (!skipGuard && guard != null && guard.check(game, cmd, released) == IntakeGuard.Decision.HOLD) return hold(game, cmd);
 
         // 외국어면 AI 가 한국어로 옮겨 운영자가 읽게 한다(결정 42). 분류는 원문 먼저, 묶기 글자 비교는 원문(번역문 비교는 평가에서 도움이 안 됨)
-        String lang = com.ljh.gameops.report.Lang.detect(cmd.body());
+        // 언어·번역·분류·묶기는 재현 코드 글자열을 뺀 글로(ReplayCode). 저장하는 원문은 그대로. 코드가 없으면 받은 글 그대로다
+        String plain = com.ljh.gameops.report.ReplayCode.strip(cmd.body());
+        String lang = com.ljh.gameops.report.Lang.detect(plain);
         String ko = com.ljh.gameops.report.Lang.isKorean(lang) || translator == null || !translator.enabled() ? null
-                : translator.toKorean(game.getCode(), cmd.body());
-        Text text = new Text(cmd.body(), lang, ko);
-        Classification c = classifyWithTranslation(classifier, game.getCode(), cmd.body(), ko);
+                : translator.toKorean(game.getCode(), plain);
+        Text text = new Text(plain, lang, ko);
+        Classification c = classifyWithTranslation(classifier, game.getCode(), plain, ko);
         // AI 판정은 DB 거래 밖에서(응답 기다리는 동안 DB 연결을 잡지 않게). 결과는 「붙일 후보」 하나
         AiHint hint = aiHint(game, text, c);
 
@@ -167,17 +169,69 @@ public class IntakeService {
     @org.springframework.transaction.annotation.Transactional
     public Optional<Long> addRepro(com.ljh.gameops.report.SourceChannel channel, String originalExternalId,
                                    String text, String attachmentUrls) {
+        return addRepro(channel, originalExternalId, text, attachmentUrls, null);
+    }
+
+    /**
+     * @param authorId 답글을 쓴 사람. 원래 제보를 쓴 사람과 같으면 답글의 재현 코드 조각도 그 제보에 더한다
+     *                 (나눈 코드의 뒤 조각, 또는 코드가 없던 제보에 붙인 코드). 다른 사람이면 코드는 더하지 않는다
+     */
+    @org.springframework.transaction.annotation.Transactional
+    public Optional<Long> addRepro(com.ljh.gameops.report.SourceChannel channel, String originalExternalId,
+                                   String text, String attachmentUrls, String authorId) {
         if (originalExternalId == null) return Optional.empty();
         Optional<Report> orig = reports.findBySourceChannelAndExternalId(channel, originalExternalId);
         if (orig.isEmpty()) return Optional.empty();
         Report r = orig.get();
-        var parsed = com.ljh.gameops.report.ReproInfo.parse(text);
-        r.addRepro(new com.ljh.gameops.report.ReproInfo(parsed.version(), parsed.device(), text), attachmentUrls);
+        var parts = com.ljh.gameops.report.ReplayCode.find(text);
+        if (!parts.isEmpty() && authorId != null && hasher.hash(channel.name(), authorId).equals(r.getAuthorHash())) {
+            String code = r.getReplayCode() == null ? com.ljh.gameops.report.ReplayCode.store(parts)
+                    : com.ljh.gameops.report.ReplayCode.join(r.getReplayCode(), parts);
+            if (code != null) r.withReplayCode(code);
+        }
+        // 재현 순서 칸에는 코드를 뺀 글을(코드가 없으면 받은 글 그대로)
+        String steps = parts.isEmpty() ? text : com.ljh.gameops.report.ReplayCode.strip(text);
+        var parsed = com.ljh.gameops.report.ReproInfo.parse(steps);
+        r.addRepro(new com.ljh.gameops.report.ReproInfo(parsed.version(), parsed.device(),
+                parts.isEmpty() || !steps.isBlank() ? steps : null), attachmentUrls);
         reports.saveAndFlush(r);
         Optional<Long> issueId = links.findByReportId(r.getId()).map(IssueReport::getIssueId);
         // 슬랙 카드의 재현 정보 줄을 새로
         issueId.ifPresent(id -> events.publishEvent(com.ljh.gameops.notify.IssueChanged.counts(id)));
         return issueId;
+    }
+
+    /**
+     * 나눈 재현 코드의 뒤 조각이 따로 온 글(답글이 아닌 채널 글). 같은 사람이 같은 글타래에, 또는 처음 조각부터 10분 안에 올린
+     * 같은 8자리 값의 덜 모인 제보를 찾아 조각을 더한다. 그 글의 나머지 말은 답글처럼 재현 정보로 더한다(새 제보로 받지 않는다).
+     * 더했으면 그 제보 번호, 더할 제보가 없으면 빈 값(그때는 보통 제보로 받는다).
+     * @param thread 글이 올라온 실제 채널 ID(글타래면 글타래 ID). 제보 채널 자체면 그 채널 ID
+     * @param channelId 제보 채널 ID(글타래면 그 부모). thread 와 다르면 글타래 안 글이다
+     */
+    @org.springframework.transaction.annotation.Transactional
+    public Optional<Long> addCodeParts(com.ljh.gameops.report.SourceChannel channel, String authorId, String channelId,
+                                       String thread, String text, String attachmentUrls) {
+        var parts = com.ljh.gameops.report.ReplayCode.find(text);
+        if (parts.isEmpty() || authorId == null) return Optional.empty();
+        OffsetDateTime now = OffsetDateTime.now();
+        boolean inThread = thread != null && !thread.equals(channelId);
+        for (Report r : reports.findTop20ByAuthorHashAndSourceChannelAndReplayCodeIsNotNullAndReceivedAtAfterOrderByIdDesc(
+                hasher.hash(channel.name(), authorId), channel, now.minusDays(2))) {
+            boolean sameThread = inThread && r.getReplyTo() != null && r.getReplyTo().startsWith(thread + ":");
+            if (!sameThread && !com.ljh.gameops.report.ReplayCode.waiting(r.getReceivedAt(), now)) continue;
+            String code = com.ljh.gameops.report.ReplayCode.join(r.getReplayCode(), parts);
+            if (code == null) continue;
+            r.withReplayCode(code);
+            String rest = com.ljh.gameops.report.ReplayCode.strip(text);
+            var parsed = com.ljh.gameops.report.ReproInfo.parse(rest);
+            r.addRepro(new com.ljh.gameops.report.ReproInfo(parsed.version(), parsed.device(), rest.isBlank() ? null : rest), attachmentUrls);
+            reports.saveAndFlush(r);
+            links.findByReportId(r.getId()).map(IssueReport::getIssueId)
+                    .ifPresent(id -> events.publishEvent(com.ljh.gameops.notify.IssueChanged.counts(id)));
+            log.info("나눈 재현 코드 조각을 제보 {} 에 더함", r.getId());
+            return Optional.of(r.getId());
+        }
+        return Optional.empty();
     }
 
     private Optional<IntakeResult> findRedelivery(SubmitReport cmd) {
@@ -242,7 +296,7 @@ public class IntakeService {
         return new IntakeResult(0, 0, IntakeResult.Outcome.HELD, 0);
     }
 
-    /** 원문 · 언어 · 한국어 번역(없으면 null) */
+    /** 원문(재현 코드 글자열을 뺀 글) · 언어 · 한국어 번역(없으면 null) */
     record Text(String original, String lang, String ko) {}
 
     /** AI 가 같은 문제라고 본 열린 이슈와 그 확신 */
@@ -273,7 +327,8 @@ public class IntakeService {
         for (Cand m : cands.subList(0, Math.min(aiCandidates, cands.size()))) {
             Issue issue = issues.findById(m.i().id()).orElse(null);
             if (issue == null) continue;
-            String rep = reports.findById(issue.getRepresentativeReportId()).map(Report::getBody).orElse(issue.getNormalizedText());
+            String rep = reports.findById(issue.getRepresentativeReportId()).map(Report::getBody)
+                    .map(com.ljh.gameops.report.ReplayCode::strip).orElse(issue.getNormalizedText());
             double conf = judge.confidence(game.getCode(), body, rep);
             if (conf >= aiMinConfidence) {
                 log.info("AI 묶기 판정: 이슈 {} 와 같은 문제(확신 {})", issue.getId(), conf);
@@ -286,8 +341,9 @@ public class IntakeService {
     private IntakeResult store(Game game, SubmitReport cmd, Classification c, AiHint hint, Text text) {
         Report report = reports.saveAndFlush(new Report(game.getId(), cmd.channel(), cmd.externalId(),
                 hasher.hash(cmd.channel().name(), cmd.authorId()), cmd.body(), cmd.attachmentUrls(), cmd.replyTo())
-                .withRepro(com.ljh.gameops.report.ReproInfo.merge(cmd.repro(), com.ljh.gameops.report.ReproInfo.parse(cmd.body())))
-                .withLanguage(text.lang(), text.ko()));
+                .withRepro(com.ljh.gameops.report.ReproInfo.merge(cmd.repro(), com.ljh.gameops.report.ReproInfo.parse(text.original())))
+                .withLanguage(text.lang(), text.ko())
+                .withReplayCode(com.ljh.gameops.report.ReplayCode.store(com.ljh.gameops.report.ReplayCode.find(cmd.body()))));
 
         String normalized = TextNormalizer.normalize(text.original());
         // 링크·이모지·감탄사만 있는 글은 정규화하면 빈 문자열이 된다. 빈 글끼리 묶으면 무관한 제보가 한 이슈로

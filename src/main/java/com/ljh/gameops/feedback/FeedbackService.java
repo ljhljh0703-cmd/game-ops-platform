@@ -49,7 +49,7 @@ public class FeedbackService {
         }
     }
 
-    /** 최근 days 일 제보(새것부터). game 이 null 이면 모든 게임 */
+    /** 최근 days 일 제보(새것부터). game 이 null 이면 모든 게임. 글에서 재현 코드 글자열은 뺀다(AI 정리·개발 지시서로 가는 글, ReplayCode) */
     @Transactional(readOnly = true)
     public List<Item> recent(String gameCode, int days, int limit) {
         Long gameId = gameCode == null || gameCode.isBlank() ? null : game(gameCode).getId();
@@ -65,7 +65,7 @@ public class FeedbackService {
                 ORDER BY r.received_at DESC, r.id DESC
                 LIMIT ?
                 """, (rs, n) -> new Item(rs.getLong(1), rs.getLong(2), rs.getString(3), rs.getObject(4, OffsetDateTime.class),
-                rs.getString(5), rs.getString(6), rs.getString(7), rs.getString(8), rs.getInt(9), rs.getString(10),
+                com.ljh.gameops.report.ReplayCode.strip(rs.getString(5)), rs.getString(6), rs.getString(7), rs.getString(8), rs.getInt(9), rs.getString(10),
                 rs.getString(11), rs.getString(12), rs.getString(13), rs.getString(14)), since, gameId, gameId, limit);
     }
 

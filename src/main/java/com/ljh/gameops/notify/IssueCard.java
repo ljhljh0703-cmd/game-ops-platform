@@ -14,15 +14,24 @@ import java.time.OffsetDateTime;
  * @param lastAction 방금 사람이 한 일(「✅ 해결됨 · 누가 · 언제」). 처음 알림이면 null
  * @param repro      묶인 제보들의 재현 정보(버전·기기·재현 순서·스크린샷)
  * @param jiraKey·jiraUrl 이 이슈의 Jira 티켓. 없으면 null
+ * @param replay     재현 코드 한 줄(재생 명령 · 「조각 i/n 받음」 · 「코드 확인 필요」, ReplayCode). 코드 없는 제보면 null
  */
 public record IssueCard(long issueId, String gameName, String label, String title, String quote,
                         Category category, Severity severity, IssueStatus status, int reportCount,
                         Long recurrenceOf, Long detachedFrom, SourceChannel source, OffsetDateTime createdAt,
                         String lastAction, com.ljh.gameops.report.ReproInfo.Summary repro, String jiraKey, String jiraUrl,
-                        String errors) {
+                        String errors, String replay) {
 
     public IssueCard {
         if (repro == null) repro = com.ljh.gameops.report.ReproInfo.Summary.EMPTY;
+    }
+
+    public IssueCard(long issueId, String gameName, String label, String title, String quote,
+                     Category category, Severity severity, IssueStatus status, int reportCount,
+                     Long recurrenceOf, Long detachedFrom, SourceChannel source, OffsetDateTime createdAt,
+                     String lastAction, com.ljh.gameops.report.ReproInfo.Summary repro, String jiraKey, String jiraUrl, String errors) {
+        this(issueId, gameName, label, title, quote, category, severity, status, reportCount, recurrenceOf, detachedFrom,
+                source, createdAt, lastAction, repro, jiraKey, jiraUrl, errors, null);
     }
 
     public IssueCard(long issueId, String gameName, String label, String title, String quote,
@@ -42,6 +51,6 @@ public record IssueCard(long issueId, String gameName, String label, String titl
 
     public IssueCard withLastAction(String action) {
         return new IssueCard(issueId, gameName, label, title, quote, category, severity, status, reportCount,
-                recurrenceOf, detachedFrom, source, createdAt, action, repro, jiraKey, jiraUrl, errors);
+                recurrenceOf, detachedFrom, source, createdAt, action, repro, jiraKey, jiraUrl, errors, replay);
     }
 }

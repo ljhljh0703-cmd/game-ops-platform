@@ -80,8 +80,22 @@ public class DiscordReportHandler {
         Optional<String> game = channelGame(in);
         if (game.isEmpty()) return Optional.empty();
         if (in.content() == null || in.content().isBlank()) return Optional.empty();
+        // 나눈 재현 코드의 뒤 조각이면 앞 제보에 더하고 끝낸다(새 제보·답장 없음). 더할 곳이 없으면 보통 제보로
+        if (codePartsJoined(in)) return Optional.empty();
         String chosen = (in.gameCode() != null && !in.gameCode().isBlank()) ? in.gameCode().trim() : game.get();
         return Optional.ofNullable(accept(in, chosen, true));
+    }
+
+    private boolean codePartsJoined(DiscordInbound in) {
+        if (!com.ljh.gameops.report.ReplayCode.has(in.content())) return false;
+        String thread = in.replyTo() == null || !in.replyTo().contains(":") ? in.channelId()
+                : in.replyTo().substring(0, in.replyTo().indexOf(':'));
+        try {
+            return intake.addCodeParts(SourceChannel.DISCORD, in.authorId(), in.channelId(), thread, in.content(), in.attachmentUrls()).isPresent();
+        } catch (RuntimeException e) {
+            log.warn("재현 코드 조각 더하기 실패, 보통 제보로 받습니다 externalId={}", in.externalId(), e);
+            return false;
+        }
     }
 
     /**
@@ -93,11 +107,12 @@ public class DiscordReportHandler {
         if (in.fromBot() || noText && in.attachmentUrls() == null) return Optional.empty();
         if (channelGame(in).isEmpty()) return Optional.empty();
         try {
-            Optional<Long> issueId = intake.addRepro(SourceChannel.DISCORD, "msg:" + originalMessageId, in.content(), in.attachmentUrls());
+            Optional<Long> issueId = intake.addRepro(SourceChannel.DISCORD, "msg:" + originalMessageId, in.content(), in.attachmentUrls(),
+                    in.authorId());
             if (issueId.isPresent()) {
                 var issue = issues.get(issueId.get());
                 String name = games.byCode(channelGame(in).get()).map(GameSpec::name).orElse("");
-                String lang = Lang.detect(in.content());
+                String lang = Lang.detect(com.ljh.gameops.report.ReplayCode.strip(in.content()));
                 return Optional.of(new Reply("[" + name + "] " + PlayerText.reproAdded(lang, issueId.get()),
                         Reply.Kind.ATTACHED, issueId.get(), name, issue.getCategory(), issue.getSeverity(), issue.getReportCount(), null, lang));
             }
@@ -269,7 +284,7 @@ public class DiscordReportHandler {
     private Reply accept(DiscordInbound in, String game, boolean quietRepeat, java.time.OffsetDateTime backfillAt) {
         // 어느 채널 글을 어느 게임으로 받았는지 남긴다(게임이 엉뚱하게 잡히면 이 줄로 원인을 본다)
         log.info("디스코드 제보 접수 channelId={} channelName={} game={}", in.channelId(), in.channelName(), game);
-        String lang = Lang.detect(in.content());
+        String lang = Lang.detect(com.ljh.gameops.report.ReplayCode.strip(in.content()));
         try {
             SubmitReport cmd = new SubmitReport(game, SourceChannel.DISCORD, in.externalId(),
                     in.authorId(), in.content(), in.attachmentUrls(), in.replyTo(), in.repro(), in.authorRoles());
@@ -294,7 +309,8 @@ public class DiscordReportHandler {
             };
             // 새 이슈면 빠진 재현 정보를 플레이어에게 묻는다(QA가 먼저 묻는 것). 합쳐진 제보는 이미 누군가 적었을 수 있어 묻지 않는다
             java.util.List<String> missing = kind == Reply.Kind.NEW
-                    ? com.ljh.gameops.report.ReproInfo.merge(in.repro(), com.ljh.gameops.report.ReproInfo.parse(in.content()))
+                    ? com.ljh.gameops.report.ReproInfo.merge(in.repro(),
+                            com.ljh.gameops.report.ReproInfo.parse(com.ljh.gameops.report.ReplayCode.strip(in.content())))
                             .missing(in.attachmentUrls() != null && !in.attachmentUrls().isBlank())
                     : java.util.List.of();
             return new Reply(text, kind, r.issueId(), name, issue.getCategory(), issue.getSeverity(), count, missing, lang);

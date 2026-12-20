@@ -25,6 +25,8 @@ public class Report {
     /** 제보 언어(ko·ja·zh·en·other)와 외국어일 때 AI 한국어 번역(결정 42). 번역이 없으면 null */
     private String language;
     private String translationKo;
+    /** 글에서 찾은 재현 코드 조각, 한 줄에 하나(V21 · ReplayCode). 나눈 코드는 뒤 조각이 오면 더한다. 없으면 null */
+    private String replayCode;
     private OffsetDateTime receivedAt;
 
     protected Report() {}
@@ -76,6 +78,13 @@ public class Report {
     public Report withLanguage(String language, String translationKo) {
         this.language = language;
         this.translationKo = translationKo;
+        return this;
+    }
+
+    public String getReplayCode() { return replayCode; }
+
+    public Report withReplayCode(String replayCode) {
+        this.replayCode = replayCode;
         return this;
     }
 

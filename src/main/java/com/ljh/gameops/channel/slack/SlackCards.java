@@ -125,6 +125,8 @@ public final class SlackCards {
         String src = c.source() == null ? "" : SOURCE.get(c.source()) + " · ";
         ctx.add(md(src + "처음 " + when(c.createdAt())));
         if (note != null && !note.isBlank()) ctx.add(md(note));
+        // 재현 코드가 있으면 끝에 한 줄(ReplayCode — 운영봇이 만든 글이라 번호와 고정 문구뿐). 없으면 지금 카드 그대로
+        if (c.replay() != null) ctx.add(md(c.replay()));
         b.add(ContextBlock.builder().elements(ctx).build());
 
         // 버튼은 한 줄에 모은다. 색 띠 첨부는 블록이 많으면 슬랙이 「더 보기」로 접어 두 번째 줄이 숨는다(미리보기에서 확인)

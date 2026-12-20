@@ -15,6 +15,7 @@ import com.ljh.gameops.issue.*;
 import com.ljh.gameops.notify.NotificationType;
 import com.ljh.gameops.notify.OutboxService;
 import com.ljh.gameops.report.Report;
+import com.ljh.gameops.report.ReplayCode;
 import com.ljh.gameops.report.ReportRepository;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
@@ -70,8 +71,8 @@ public class CorrectionService {
     public DetachResult detach(long issueId, long reportId, String actor, String reason) {
         Report report = reports.findById(reportId).orElseThrow(() -> new NotFoundException("제보 없음: " + reportId));
         Game game = games.findById(report.getGameId()).orElseThrow();
-        // 분류는 외부 호출일 수 있어 트랜잭션 밖에서 한다(접수 흐름과 같은 원칙).
-        Classification c = classifier.classify(game.getCode(), report.getBody());
+        // 분류는 외부 호출일 수 있어 트랜잭션 밖에서 한다(접수 흐름과 같은 원칙). 분류·묶기는 재현 코드 글자열을 뺀 글로(ReplayCode)
+        Classification c = classifier.classify(game.getCode(), ReplayCode.strip(report.getBody()));
 
         return tx.execute(status -> {
             Issue original = lock(issueId);
@@ -93,13 +94,13 @@ public class CorrectionService {
                         .min(Comparator.comparing(IssueReport::getLinkedAt).thenComparing(IssueReport::getReportId))
                         .orElseThrow();
                 Report rep = reports.findById(next.getReportId()).orElseThrow();
-                String text = TextNormalizer.normalize(rep.getBody());
+                String text = TextNormalizer.normalize(ReplayCode.strip(rep.getBody()));
                 String key = freeKey(game.getId(), original.getId(), text, "issue:" + original.getId(), rep.getId());
-                original.replaceRepresentative(rep.getId(), Titles.fromBody(rep.getBody()), key, text);
+                original.replaceRepresentative(rep.getId(), Titles.fromBody(ReplayCode.strip(rep.getBody())), key, text);
             }
             issues.saveAndFlush(original);
 
-            String text = TextNormalizer.normalize(report.getBody());
+            String text = TextNormalizer.normalize(ReplayCode.strip(report.getBody()));
             String key = freeKey(game.getId(), null, text, "detached-report:" + reportId, reportId);
             Issue created = issues.saveAndFlush(new Issue(game.getId(), c.title(), c.category(), c.severity(),
                     key, text, reportId, c.classifiedBy()));
